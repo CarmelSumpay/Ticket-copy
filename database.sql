@@ -11,13 +11,6 @@ CREATE TABLE IF NOT EXISTS users (
     PRIMARY KEY (id)
 ) ENGINE=InnoDB;
 
-INSERT INTO events (event_key, name, event_date) VALUES
-('chezka_comeback', '3C: Chezka’s Comeback Concert', 'November 4, 2026'),
-('techfest_after_dark', 'Bicol TechFest After Dark', 'November 14, 2026'),
-('midnight_music_fest', 'Midnight Music Fest', 'December 5, 2026'),
-('cyberglow_esports_night', 'CyberGlow E-Sports Night', 'January 24, 2027')
-ON DUPLICATE KEY UPDATE name = VALUES(name), event_date = VALUES(event_date);
-
 CREATE TABLE IF NOT EXISTS events (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     event_key VARCHAR(100) NOT NULL UNIQUE,
@@ -26,14 +19,25 @@ CREATE TABLE IF NOT EXISTS events (
     PRIMARY KEY (id)
 ) ENGINE=InnoDB;
 
+INSERT INTO events (event_key, name, event_date) VALUES
+('chezka_comeback', '3C: Chezka’s Comeback Concert', 'November 4, 2026'),
+('techfest_after_dark', 'Bicol TechFest After Dark', 'November 14, 2026'),
+('midnight_music_fest', 'Midnight Music Fest', 'December 5, 2026'),
+('cyberglow_esports_night', 'CyberGlow E-Sports Night', 'January 24, 2027')
+ON DUPLICATE KEY UPDATE name = VALUES(name), event_date = VALUES(event_date);
+
 CREATE TABLE IF NOT EXISTS registrations (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     user_id INT UNSIGNED NULL,
     ticket_code VARCHAR(30) NOT NULL UNIQUE,
     name VARCHAR(100) NOT NULL,
+    preferred_name VARCHAR(80) NULL,
     email VARCHAR(190) NOT NULL,
     age TINYINT UNSIGNED NOT NULL,
-    gender VARCHAR(40) NOT NULL DEFAULT 'Prefer not to say',
+    gender VARCHAR(40) NULL DEFAULT NULL,
+    gender_self_described VARCHAR(80) NULL,
+    pronouns VARCHAR(40) NULL,
+    pronouns_custom VARCHAR(40) NULL,
     event_key VARCHAR(100) NOT NULL,
     event_name VARCHAR(180) NOT NULL,
     event_date VARCHAR(50) NOT NULL,

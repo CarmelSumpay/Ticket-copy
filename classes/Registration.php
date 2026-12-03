@@ -10,18 +10,23 @@ class Registration
     {
         $stmt = $this->db->prepare(
             'INSERT INTO registrations
-             (ticket_code, name, email, age, gender, event_key, event_name, event_date,
-              event_guest, tier, quantity, photo, total)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+             (ticket_code, name, preferred_name, email, age, gender, gender_self_described,
+              pronouns, pronouns_custom, event_key, event_name, event_date, event_guest,
+              tier, quantity, photo, total)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
-        $types = 'sssi' . str_repeat('s', 6) . 'isd';
+        $types = 'ssssi' . str_repeat('s', 9) . 'isd';
         $stmt->bind_param(
             $types,
             $data['ticket_code'],
             $data['name'],
+            $data['preferred_name'],
             $data['email'],
             $data['age'],
             $data['gender'],
+            $data['gender_self_described'],
+            $data['pronouns'],
+            $data['pronouns_custom'],
             $data['event_key'],
             $data['event_name'],
             $data['event_date'],
@@ -37,17 +42,44 @@ class Registration
 
     public function gadAnalytics(): array
     {
-        $rows = [];
+        $byGender = [];
         $result = $this->db->query(
-            "SELECT gender, COUNT(*) AS registrations, COALESCE(SUM(quantity), 0) AS tickets,
+            "SELECT COALESCE(NULLIF(gender, ''), 'Not disclosed') AS gender,
+                    COUNT(*) AS registrations, COALESCE(SUM(quantity), 0) AS tickets,
                     COALESCE(SUM(total), 0) AS revenue
              FROM registrations
-             GROUP BY gender
-             ORDER BY registrations DESC"
+             GROUP BY COALESCE(NULLIF(registrations.gender, ''), 'Not disclosed')
+             ORDER BY gender"
         );
         while ($row = $result->fetch_assoc()) {
-            $rows[] = $row;
+            $byGender[] = $row;
         }
-        return $rows;
+
+        $byEvent = [];
+        $result = $this->db->query(
+            "SELECT event_name, COALESCE(NULLIF(gender, ''), 'Not disclosed') AS gender,
+                    COUNT(*) AS registrations,
+                    COALESCE(SUM(quantity), 0) AS tickets,
+                    COALESCE(SUM(total), 0) AS revenue
+             FROM registrations
+             GROUP BY event_name, COALESCE(NULLIF(registrations.gender, ''), 'Not disclosed')
+             ORDER BY event_name, gender"
+        );
+        while ($row = $result->fetch_assoc()) {
+            $byEvent[] = $row;
+        }
+
+        $result = $this->db->query(
+            'SELECT COUNT(*) AS registrations,
+                    COALESCE(SUM(quantity), 0) AS tickets,
+                    COALESCE(SUM(total), 0) AS revenue
+             FROM registrations'
+        );
+
+        return [
+            'summary' => $result->fetch_assoc(),
+            'by_gender' => $byGender,
+            'by_event' => $byEvent,
+        ];
     }
 }

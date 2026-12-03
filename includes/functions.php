@@ -76,24 +76,3 @@ function sort_by_total(array $list, string $order): array
     });
     return $list;
 }
-
-function gad_analytics(array $registrations): array
-{
-    $analytics = [];
-    foreach ($registrations as $registration) {
-        $gender = $registration['gender'] ?? 'Prefer not to say';
-        if (!isset($analytics[$gender])) {
-            $analytics[$gender] = [
-                'gender' => $gender,
-                'registrations' => 0,
-                'tickets' => 0,
-                'revenue' => 0.0,
-            ];
-        }
-        $analytics[$gender]['registrations']++;
-        $analytics[$gender]['tickets'] += (int) ($registration['qty'] ?? 0);
-        $analytics[$gender]['revenue'] += (float) ($registration['total'] ?? 0);
-    }
-    ksort($analytics);
-    return array_values($analytics);
-}

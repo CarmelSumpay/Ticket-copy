@@ -62,7 +62,11 @@ $event     = $_POST['event'] ?? '';
 $tier      = $_POST['tier'] ?? '';
 $qty       = $_POST['qty'] ?? '1';
 $agree     = $_POST['agree'] ?? '';
-$gender    = $_POST['gender'] ?? 'Prefer not to say';
+$gender    = $_POST['gender'] ?? '';
+$gender_self_described = $_POST['gender_self_described'] ?? '';
+$preferred_name = $_POST['preferred_name'] ?? '';
+$pronouns = $_POST['pronouns'] ?? '';
+$pronouns_custom = $_POST['pronouns_custom'] ?? '';
 $event_date = $_POST['event_date'] ?? '';
 $temp_badge = $_SESSION['temp_badge'] ?? null;
 $selected_schedule = null;
@@ -71,7 +75,8 @@ $errors = [];
 
 // Form was submitted
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
+    $submitted_csrf_token = $_POST['csrf_token'] ?? '';
+    if (!is_string($submitted_csrf_token) || !hash_equals($_SESSION['csrf_token'], $submitted_csrf_token)) {
         $errors[] = 'Your session has expired. Please try again.';
     }
 
@@ -79,6 +84,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($email);
     $age   = trim($age);
     $qty   = trim($qty);
+    $preferred_name = is_string($preferred_name) ? trim($preferred_name) : '';
+    $gender_self_described = is_string($gender_self_described) ? trim($gender_self_described) : '';
+    $pronouns = is_string($pronouns) ? trim($pronouns) : '';
+    $pronouns_custom = is_string($pronouns_custom) ? trim($pronouns_custom) : '';
+
+    if (strlen($preferred_name) > 80) {
+        $errors[] = 'Your display name must be 80 characters or fewer.';
+    }
 
     // Name
     if (empty($name)) {
@@ -130,9 +143,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Please choose a ticket tier.';
     }
 
-    $allowed_genders = ['Female', 'Male', 'Non-binary', 'Prefer not to say', 'Self-described'];
-    if (!in_array($gender, $allowed_genders, true)) {
-        $gender = 'Prefer not to say';
+    $allowed_genders = ['', 'Female', 'Male', 'Non-binary', 'Prefer not to say', 'Self-described'];
+    if (!is_string($gender) || !in_array($gender, $allowed_genders, true)) {
+        $errors[] = 'Please choose a valid gender option.';
+        $gender = '';
+    }
+    if ($gender === 'Self-described') {
+        if ($gender_self_described === '') {
+            $errors[] = 'Please enter your self-described gender, or choose another option.';
+        } elseif (strlen($gender_self_described) > 80) {
+            $errors[] = 'Your self-described gender must be 80 characters or fewer.';
+        }
+    } else {
+        $gender_self_described = '';
+    }
+
+    $allowed_pronouns = ['', 'She/her', 'He/him', 'They/them', 'She/they', 'He/they', 'Use my name', 'Self-described'];
+    if (!in_array($pronouns, $allowed_pronouns, true)) {
+        $errors[] = 'Please choose a valid pronoun option.';
+        $pronouns = '';
+    }
+    if ($pronouns === 'Self-described') {
+        if ($pronouns_custom === '') {
+            $errors[] = 'Please enter your pronouns, or choose another option.';
+        } elseif (strlen($pronouns_custom) > 40) {
+            $errors[] = 'Your pronouns must be 40 characters or fewer.';
+        }
+    } else {
+        $pronouns_custom = '';
     }
 
     //File upload checks 
@@ -216,17 +254,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             : rename($badge_source, $destination);
 
         if ($photo_saved) {
-            if (is_array($temp_badge) && isset($temp_badge['filename'])) {
-                $old_temporary_path = $badge_temp_directory . '/' . basename($temp_badge['filename']);
-                if (is_file($old_temporary_path)) {
-                    unlink($old_temporary_path);
-                }
-            }
-            unset($_SESSION['temp_badge']);
-
             // build the record and save it
+            $ticket_code = 'TKT-' . strtoupper(bin2hex(random_bytes(5)));
             $record = [
-                'id'        => next_ticket_id(count($_SESSION['registrations'])),
+                'id'        => $ticket_code,
                 'name'      => $name,
                 'email'     => $email,
                 'age'       => (int) $age,
@@ -237,19 +268,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'tier'      => $tier,
                 'qty'       => (int) $qty,
                 'gender'    => $gender,
+                'gender_self_described' => $gender_self_described,
+                'preferred_name' => $preferred_name,
+                'pronouns' => $pronouns,
+                'pronouns_custom' => $pronouns_custom,
                 'photo'     => $new_file_name,
                 'total'     => calculate_ticket_total((float) $tiers[$tier]['price'], (int) $qty),
             ];
-            add_registration($_SESSION['registrations'], $record);
-            $_SESSION['receipt'] = $record;
-            session_regenerate_id(true);
 
-            // Post/Redirect/Get: stops the form being sent twice on refresh
-            header('Location: index.php');
-            exit;
+            try {
+                require_once __DIR__ . '/classes/Database.php';
+                require_once __DIR__ . '/classes/Registration.php';
+
+                $database = new Database();
+                $registration_store = new Registration($database->connection());
+                $registration_store->create([
+                    'ticket_code' => $ticket_code,
+                    'name' => $name,
+                    'email' => $email,
+                    'age' => (int) $age,
+                    'gender' => $gender !== '' ? $gender : null,
+                    'preferred_name' => $preferred_name !== '' ? $preferred_name : null,
+                    'gender_self_described' => $gender_self_described !== '' ? $gender_self_described : null,
+                    'pronouns' => $pronouns !== '' ? $pronouns : null,
+                    'pronouns_custom' => $pronouns_custom !== '' ? $pronouns_custom : null,
+                    'event_key' => $event,
+                    'event_name' => $events[$event]['name'],
+                    'event_date' => $event_date,
+                    'event_guest' => $selected_schedule['guest'],
+                    'tier' => $tier,
+                    'quantity' => (int) $qty,
+                    'photo' => $new_file_name,
+                    'total' => $record['total'],
+                ]);
+
+                if (is_array($temp_badge) && isset($temp_badge['filename'])) {
+                    $old_temporary_path = $badge_temp_directory . '/' . basename($temp_badge['filename']);
+                    if (is_file($old_temporary_path)) {
+                        unlink($old_temporary_path);
+                    }
+                }
+                unset($_SESSION['temp_badge']);
+                add_registration($_SESSION['registrations'], $record);
+                $_SESSION['receipt'] = $record;
+                session_regenerate_id(true);
+
+                // Post/Redirect/Get: stops the form being sent twice on refresh
+                header('Location: index.php');
+                exit;
+            } catch (mysqli_sql_exception $exception) {
+                error_log('Ticket registration database save failed: ' . $exception->getMessage());
+                if (!$badge_is_new_upload && is_file($destination)) {
+                    if (!rename($destination, $badge_source)) {
+                        error_log('Could not restore the temporary badge after a failed registration save.');
+                    }
+                } elseif (is_file($destination)) {
+                    unlink($destination);
+                }
+                $errors[] = 'Registration could not be saved because the database is unavailable. Please try again.';
+            }
+        } else {
+            $errors[] = 'The badge photo could not be saved. Please try again.';
         }
-
-        $errors[] = 'The badge photo could not be saved. Please try again.';
     }
 }
 

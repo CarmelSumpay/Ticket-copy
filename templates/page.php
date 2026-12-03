@@ -11,6 +11,7 @@
 <header>
     <h1>GATEPASS</h1>
     <p class="header-counter"><?= e($summary) ?></p>
+    <a class="admin-link" href="admin/login.php">Admin</a>
 </header>
 
 <main>
@@ -44,7 +45,18 @@
 
         <div>
             <p class="code"><?= e($receipt['id']) ?></p>
-            <h2><?= e($receipt['name']) ?></h2>
+            <h2><?= e(!empty($receipt['preferred_name']) ? $receipt['preferred_name'] : $receipt['name']) ?></h2>
+            <?php
+            $receipt_pronouns = $receipt['pronouns_custom'] ?? '';
+            if ($receipt_pronouns === '') {
+                $receipt_pronouns = ($receipt['pronouns'] ?? '') === 'Self-described'
+                    ? ''
+                    : ($receipt['pronouns'] ?? '');
+            }
+            ?>
+            <?php if ($receipt_pronouns !== ''): ?>
+            <p>Pronouns: <?= e($receipt_pronouns) ?></p>
+            <?php endif; ?>
             <p><?= e($receipt['event_name'] ?? ($events[$receipt['event']]['name'] ?? $receipt['event'])) ?></p>
             <p><?= e($receipt['event_date'] ?? ($events[$receipt['event']]['date'] ?? '')) ?></p>
             <?php if (!empty($receipt['event_guest'])): ?>
@@ -95,19 +107,67 @@
                 </label>
             </div>
 
-            <label>Gender (optional)
-                <select name="gender">
+            <fieldset class="identity-fields">
+                <legend>Profile preferences (all optional)</legend>
+                <p class="field-hint">Choose how your ticket displays. Gender is used only for aggregated GAD reporting; pronouns are shown on your ticket only.</p>
+                <label>Display name
+                    <input type="text" name="preferred_name" maxlength="80" value="<?= e($preferred_name) ?>" autocomplete="nickname">
+                    <span class="field-hint">Shown on your ticket and in the attendee list instead of your full name. Leave blank to use your full name.</span>
+                </label>
+
+                <label>Gender
+                    <select name="gender" id="gender">
                     <?php
-                    $gender_options = ['Prefer not to say', 'Female', 'Male', 'Non-binary', 'Self-described'];
-                    foreach ($gender_options as $gender_option):
+                    $gender_options = [
+                        '' => 'Skip this question (optional)',
+                        'Prefer not to say' => 'Prefer not to say',
+                        'Female' => 'Female',
+                        'Male' => 'Male',
+                        'Non-binary' => 'Non-binary',
+                        'Self-described' => 'Self-described',
+                    ];
+                    foreach ($gender_options as $gender_value => $gender_option):
                     ?>
-                    <option value="<?= e($gender_option) ?>" <?= $gender === $gender_option ? 'selected' : '' ?>>
+                    <option value="<?= e($gender_value) ?>" <?= $gender === $gender_value ? 'selected' : '' ?>>
                         <?= e($gender_option) ?>
                     </option>
                     <?php endforeach; ?>
-                </select>
-                <span class="field-hint">Used only for anonymous GAD participation and equity reports.</span>
-            </label>
+                    </select>
+                </label>
+                <div class="conditional-field" data-identity-field="gender" <?php if ($gender !== 'Self-described'): ?>hidden<?php endif; ?>>
+                    <label>Describe your gender
+                        <input type="text" name="gender_self_described" maxlength="80" value="<?= e($gender_self_described) ?>" autocomplete="off">
+                    </label>
+                </div>
+
+                <label>Pronouns
+                    <select name="pronouns" id="pronouns">
+                        <?php
+                        $pronoun_options = [
+                            '' => 'Do not display pronouns',
+                            'She/her' => 'She/her',
+                            'He/him' => 'He/him',
+                            'They/them' => 'They/them',
+                            'She/they' => 'She/they',
+                            'He/they' => 'He/they',
+                            'Use my name' => 'Use my name',
+                            'Self-described' => 'Self-described',
+                        ];
+                        foreach ($pronoun_options as $pronoun_value => $pronoun_label):
+                        ?>
+                        <option value="<?= e($pronoun_value) ?>" <?= $pronouns === $pronoun_value ? 'selected' : '' ?>>
+                            <?= e($pronoun_label) ?>
+                        </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <span class="field-hint">Pronouns are private to your ticket receipt and are not included in the public attendee list or analytics.</span>
+                </label>
+                <div class="conditional-field" data-identity-field="pronouns" <?php if ($pronouns !== 'Self-described'): ?>hidden<?php endif; ?>>
+                    <label>Enter your pronouns
+                        <input type="text" name="pronouns_custom" maxlength="40" value="<?= e($pronouns_custom) ?>" autocomplete="off">
+                    </label>
+                </div>
+            </fieldset>
 
             <div class="form-row">
                 <label>Age
@@ -186,21 +246,6 @@
         </form>
     </section>
 
-    <!-- GAD OPTION A: gender-disaggregated analytics -->
-    <section class="box gad-dashboard" id="gad-dashboard" aria-labelledby="gad-title">
-        <div class="section-head">
-            <div>
-                <p class="hero-eyebrow">GAD / EQUITY REPORT</p>
-                <h2 class="section-title" id="gad-title">Participation by Gender</h2>
-                <p class="section-sub">This data highlights participation gaps and supports inclusive event planning. Disclosure is optional.</p>
-            </div>
-        </div>
-        <div class="gad-summary" id="gad-summary" aria-live="polite">
-            <p>Loading analytics...</p>
-        </div>
-        <div class="gad-chart" id="gad-chart" aria-label="Registrations by gender"></div>
-    </section>
-
     <!-- ATTENDEE LIST -->
     <section class="box">
         <div class="attendees-heading">
@@ -224,7 +269,6 @@
                         <tr>
                             <th scope="col">#</th>
                             <th scope="col">Name</th>
-                            <th scope="col">Gender</th>
                             <th scope="col">Event</th>
                             <th scope="col">Date</th>
                             <th scope="col">Tier</th>
@@ -241,10 +285,9 @@
                                     <?php if (!empty($person['photo'])): ?>
                                     <img src="uploads/<?= e($person['photo']) ?>" alt="Badge photo of <?= e($person['name']) ?>">
                                     <?php endif; ?>
-                                    <span><?= e($person['name']) ?></span>
+                                    <span><?= e(!empty($person['preferred_name']) ? $person['preferred_name'] : $person['name']) ?></span>
                                 </span>
                             </td>
-                            <td><?= e($person['gender'] ?? 'Prefer not to say') ?></td>
                             <td>
                                 <?= e($person['event_name'] ?? ($events[$person['event']]['name'] ?? $person['event'])) ?>
                                 <?php if (!empty($person['event_guest'])): ?><small>Guest: <?= e($person['event_guest']) ?></small><?php endif; ?>
@@ -265,57 +308,27 @@
     </section>
 
 </main>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script>
 const eventSelect = document.querySelector('select[name="event"]');
 const eventDateGroups = document.querySelectorAll('[data-event-date-group]');
 const sortControls = document.querySelector('.sort-controls');
 const attendeeTableBody = document.querySelector('.attendee-table tbody');
+const genderSelect = document.querySelector('#gender');
+const pronounsSelect = document.querySelector('#pronouns');
 
-function pesoDisplay(amount) {
-    return 'PHP ' + Number(amount).toLocaleString('en-PH', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    });
+function updateIdentityField(select, field, visibleValue) {
+    const container = document.querySelector('[data-identity-field="' + field + '"]');
+    const visible = select.value === visibleValue;
+    container.hidden = !visible;
+    const input = container.querySelector('input');
+    input.required = visible;
+    if (!visible) {
+        input.value = '';
+    }
 }
 
-function refreshGadAnalytics() {
-    $.ajax({
-        url: 'api/gad.php',
-        method: 'GET',
-        dataType: 'json',
-        cache: false
-    }).done(function (response) {
-        if (!response.ok) return;
-
-        $('#gad-summary').html(
-            '<article><strong>' + response.summary.registrations + '</strong><span>Registrations</span></article>' +
-            '<article><strong>' + response.summary.tickets + '</strong><span>Tickets</span></article>' +
-            '<article><strong>' + pesoDisplay(response.summary.revenue) + '</strong><span>Revenue</span></article>'
-        );
-
-        const maximum = Math.max(1, ...response.analytics.map(function (row) {
-            return Number(row.registrations);
-        }));
-
-        $('#gad-chart').empty();
-        response.analytics.forEach(function (row) {
-            const width = Math.max(4, (Number(row.registrations) / maximum) * 100);
-            $('#gad-chart').append(
-                '<article class="gad-bar-row">' +
-                '<div><strong>' + $('<div>').text(row.gender).html() + '</strong>' +
-                '<span>' + row.registrations + ' registration(s), ' + row.tickets + ' ticket(s), ' +
-                pesoDisplay(row.revenue) + '</span></div>' +
-                '<div class="gad-bar-track"><span class="gad-bar" style="width:' + width + '%"></span></div>' +
-                '</article>'
-            );
-        });
-    }).fail(function () {
-        $('#gad-summary').html('<p>Analytics could not be loaded. Please refresh.</p>');
-    });
-}
-
-refreshGadAnalytics();
+genderSelect.addEventListener('change', () => updateIdentityField(genderSelect, 'gender', 'Self-described'));
+pronounsSelect.addEventListener('change', () => updateIdentityField(pronounsSelect, 'pronouns', 'Self-described'));
 
 eventSelect.addEventListener('change', () => {
     eventDateGroups.forEach((group) => {
