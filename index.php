@@ -5,6 +5,10 @@ error_reporting(E_ALL);
 
 session_start();
 
+if (!isset($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 // Visit index.php?reset=1 to clear all saved registrations
 if (isset($_GET['reset'])) {
     $_SESSION = [];
@@ -32,6 +36,9 @@ $legacy_event_details = [
 ];
 
 foreach ($_SESSION['registrations'] as &$registration) {
+    if (!isset($registration['gender'])) {
+        $registration['gender'] = 'Prefer not to say';
+    }
     if (!isset($registration['event_name']) && isset($legacy_event_details[$registration['event']])) {
         $registration['event_name'] = $legacy_event_details[$registration['event']]['name'];
     }
@@ -55,6 +62,7 @@ $event     = $_POST['event'] ?? '';
 $tier      = $_POST['tier'] ?? '';
 $qty       = $_POST['qty'] ?? '1';
 $agree     = $_POST['agree'] ?? '';
+$gender    = $_POST['gender'] ?? 'Prefer not to say';
 $event_date = $_POST['event_date'] ?? '';
 $temp_badge = $_SESSION['temp_badge'] ?? null;
 $selected_schedule = null;
@@ -63,6 +71,9 @@ $errors = [];
 
 // Form was submitted
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
+        $errors[] = 'Your session has expired. Please try again.';
+    }
 
     $name  = trim($name);
     $email = trim($email);
@@ -117,6 +128,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!array_key_exists($tier, $tiers)) {
         $errors[] = 'Please choose a ticket tier.';
+    }
+
+    $allowed_genders = ['Female', 'Male', 'Non-binary', 'Prefer not to say', 'Self-described'];
+    if (!in_array($gender, $allowed_genders, true)) {
+        $gender = 'Prefer not to say';
     }
 
     //File upload checks 
@@ -220,11 +236,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'event_guest' => $selected_schedule['guest'],
                 'tier'      => $tier,
                 'qty'       => (int) $qty,
+                'gender'    => $gender,
                 'photo'     => $new_file_name,
                 'total'     => calculate_ticket_total((float) $tiers[$tier]['price'], (int) $qty),
             ];
             add_registration($_SESSION['registrations'], $record);
             $_SESSION['receipt'] = $record;
+            session_regenerate_id(true);
 
             // Post/Redirect/Get: stops the form being sent twice on refresh
             header('Location: index.php');

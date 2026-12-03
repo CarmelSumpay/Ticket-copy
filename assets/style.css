@@ -784,3 +784,79 @@ button:focus-visible {
     object-fit: cover;
     flex: none;
 }
+
+.gad-dashboard {
+    border-top: 5px solid var(--pink);
+}
+
+.gad-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.gad-summary article {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff8fb;
+}
+
+.gad-summary strong {
+    color: var(--pink-dark);
+    font-size: 20px;
+}
+
+.gad-summary span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.gad-chart {
+    display: grid;
+    gap: 12px;
+}
+
+.gad-bar-row {
+    display: grid;
+    gap: 7px;
+}
+
+.gad-bar-row > div:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.gad-bar-row span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.gad-bar-track {
+    height: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--soft);
+}
+
+.gad-bar {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--pink), var(--pink-dark));
+}
+
+@media (max-width: 640px) {
+    .gad-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .gad-bar-row > div:first-child {
+        display: grid;
+    }
+}

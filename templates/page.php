@@ -83,6 +83,7 @@
         <?php endif; ?>
 
         <form method="post" action="index.php" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
 
             <div class="form-row">
                 <label>Full name
@@ -93,6 +94,20 @@
                     <input type="text" name="email" value="<?= e($email) ?>" autocomplete="email">
                 </label>
             </div>
+
+            <label>Gender (optional)
+                <select name="gender">
+                    <?php
+                    $gender_options = ['Prefer not to say', 'Female', 'Male', 'Non-binary', 'Self-described'];
+                    foreach ($gender_options as $gender_option):
+                    ?>
+                    <option value="<?= e($gender_option) ?>" <?= $gender === $gender_option ? 'selected' : '' ?>>
+                        <?= e($gender_option) ?>
+                    </option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="field-hint">Used only for anonymous GAD participation and equity reports.</span>
+            </label>
 
             <div class="form-row">
                 <label>Age
@@ -171,6 +186,20 @@
         </form>
     </section>
 
+    <!-- GAD OPTION A: gender-disaggregated analytics -->
+    <section class="box gad-dashboard" id="gad-dashboard" aria-labelledby="gad-title">
+        <div class="section-head">
+            <div>
+                <p class="hero-eyebrow">GAD / EQUITY REPORT</p>
+                <h2 class="section-title" id="gad-title">Participation by Gender</h2>
+                <p class="section-sub">This data highlights participation gaps and supports inclusive event planning. Disclosure is optional.</p>
+            </div>
+        </div>
+        <div class="gad-summary" id="gad-summary" aria-live="polite">
+            <p>Loading analytics...</p>
+        </div>
+        <div class="gad-chart" id="gad-chart" aria-label="Registrations by gender"></div>
+    </section>
 
     <!-- ATTENDEE LIST -->
     <section class="box">
@@ -195,6 +224,7 @@
                         <tr>
                             <th scope="col">#</th>
                             <th scope="col">Name</th>
+                            <th scope="col">Gender</th>
                             <th scope="col">Event</th>
                             <th scope="col">Date</th>
                             <th scope="col">Tier</th>
@@ -214,6 +244,7 @@
                                     <span><?= e($person['name']) ?></span>
                                 </span>
                             </td>
+                            <td><?= e($person['gender'] ?? 'Prefer not to say') ?></td>
                             <td>
                                 <?= e($person['event_name'] ?? ($events[$person['event']]['name'] ?? $person['event'])) ?>
                                 <?php if (!empty($person['event_guest'])): ?><small>Guest: <?= e($person['event_guest']) ?></small><?php endif; ?>
@@ -234,11 +265,57 @@
     </section>
 
 </main>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script>
 const eventSelect = document.querySelector('select[name="event"]');
 const eventDateGroups = document.querySelectorAll('[data-event-date-group]');
 const sortControls = document.querySelector('.sort-controls');
 const attendeeTableBody = document.querySelector('.attendee-table tbody');
+
+function pesoDisplay(amount) {
+    return 'PHP ' + Number(amount).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function refreshGadAnalytics() {
+    $.ajax({
+        url: 'api/gad.php',
+        method: 'GET',
+        dataType: 'json',
+        cache: false
+    }).done(function (response) {
+        if (!response.ok) return;
+
+        $('#gad-summary').html(
+            '<article><strong>' + response.summary.registrations + '</strong><span>Registrations</span></article>' +
+            '<article><strong>' + response.summary.tickets + '</strong><span>Tickets</span></article>' +
+            '<article><strong>' + pesoDisplay(response.summary.revenue) + '</strong><span>Revenue</span></article>'
+        );
+
+        const maximum = Math.max(1, ...response.analytics.map(function (row) {
+            return Number(row.registrations);
+        }));
+
+        $('#gad-chart').empty();
+        response.analytics.forEach(function (row) {
+            const width = Math.max(4, (Number(row.registrations) / maximum) * 100);
+            $('#gad-chart').append(
+                '<article class="gad-bar-row">' +
+                '<div><strong>' + $('<div>').text(row.gender).html() + '</strong>' +
+                '<span>' + row.registrations + ' registration(s), ' + row.tickets + ' ticket(s), ' +
+                pesoDisplay(row.revenue) + '</span></div>' +
+                '<div class="gad-bar-track"><span class="gad-bar" style="width:' + width + '%"></span></div>' +
+                '</article>'
+            );
+        });
+    }).fail(function () {
+        $('#gad-summary').html('<p>Analytics could not be loaded. Please refresh.</p>');
+    });
+}
+
+refreshGadAnalytics();
 
 eventSelect.addEventListener('change', () => {
     eventDateGroups.forEach((group) => {
