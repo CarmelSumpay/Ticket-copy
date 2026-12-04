@@ -886,6 +886,54 @@ button:focus-visible {
     background: var(--soft);
 }
 
+.admin-nav {
+    display: flex;
+    width: 100%;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.admin-nav form {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.admin-nav .admin-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.admin-link.is-active {
+    border-color: var(--pink-dark);
+    background: var(--pink-dark);
+    color: #fff;
+}
+
+.admin-link.is-active:hover {
+    background: #9d174d;
+    color: #fff;
+}
+
+.admin-nav .admin-signout {
+    width: auto;
+    min-height: 40px;
+    padding: 8px 15px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pink-dark);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.admin-nav .admin-signout:hover {
+    background: var(--soft);
+    box-shadow: none;
+    transform: none;
+}
+
 .admin-auth {
     max-width: 560px;
     margin: 30px auto;
@@ -1006,6 +1054,10 @@ button:focus-visible {
 }
 
 @media (max-width: 640px) {
+    .admin-nav {
+        flex-wrap: wrap;
+    }
+
     .gad-summary {
         grid-template-columns: 1fr;
     }
