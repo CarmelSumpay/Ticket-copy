@@ -19,6 +19,50 @@ if (isset($_GET['reset'])) {
 require 'includes/data.php';
 require 'includes/functions.php';
 
+$event_catalog_error = null;
+$default_events = $events;
+$events = [];
+
+try {
+    require_once __DIR__ . '/classes/Database.php';
+    $event_database = new Database();
+    $event_statement = $event_database->connection()->prepare(
+        'SELECT event_key, name, event_date FROM events ORDER BY event_date, name'
+    );
+    $event_statement->execute();
+    $event_result = $event_statement->get_result();
+
+    while ($event_row = $event_result->fetch_assoc()) {
+        $event_key = $event_row['event_key'];
+        $default_schedule = $default_events[$event_key]['schedule'] ?? [];
+        if ($default_schedule !== []) {
+            $schedule = $default_schedule;
+            if ($event_row['event_date'] !== $default_events[$event_key]['date']) {
+                $schedule = [[
+                    'day' => 'Day 1',
+                    'date' => $event_row['event_date'],
+                    'guest' => $default_schedule[0]['guest'] ?? '',
+                ]];
+            }
+        } else {
+            $schedule = [
+                ['day' => 'Day 1', 'date' => $event_row['event_date'], 'guest' => ''],
+            ];
+        }
+
+        $events[$event_key] = [
+            'name' => $event_row['name'],
+            'date' => $event_row['event_date'],
+            'schedule' => $schedule,
+        ];
+    }
+    $event_statement->close();
+} catch (mysqli_sql_exception | RuntimeException $exception) {
+    error_log('Main event catalog load failed: ' . $exception->getMessage());
+    $events = [];
+    $event_catalog_error = 'Events could not be loaded. Check the database connection and try again.';
+}
+
 // Make the uploads folder if it is missing
 if (!is_dir('uploads')) {
     mkdir('uploads');

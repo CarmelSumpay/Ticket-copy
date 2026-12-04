@@ -83,6 +83,9 @@
         </div>
 
         <!-- Error messages -->
+        <?php if ($event_catalog_error !== null): ?>
+        <div class="errors" role="alert"><?= e($event_catalog_error) ?></div>
+        <?php endif; ?>
         <?php if (!empty($errors)): ?>
         <div class="errors">
             <strong>To proceed, please fill these out:</strong>
