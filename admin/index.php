@@ -23,9 +23,14 @@ require_once __DIR__ . '/../includes/functions.php';
 <body>
 <header>
     <h1>GATEPASS</h1>
-    <p class="header-counter">Admin: <?= e($_SESSION['user']['name']) ?></p>
-    <a class="admin-link" href="events.php">Manage events</a>
-    <a class="admin-link" href="../index.php">Ticketing site</a>
+    <div class="admin-header-meta">
+        <p class="header-counter">Admin: <?= e($_SESSION['user']['name']) ?></p>
+        <a class="admin-link" href="../index.php">Ticketing site</a>
+    </div>
+    <nav class="admin-nav" aria-label="Admin navigation">
+        <a class="admin-link" href="events.php">Manage events</a>
+        <a class="admin-link is-active" href="index.php" aria-current="page">GAD reports</a>
+    </nav>
 </header>
 <main>
     <section class="box gad-dashboard" aria-labelledby="gad-title">

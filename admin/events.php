@@ -190,9 +190,14 @@ $is_editing = is_int($editing_id);
 <body>
 <header>
     <h1>GATEPASS</h1>
-    <p class="header-counter">Admin: <?= e($_SESSION['user']['name']) ?></p>
-    <a class="admin-link" href="index.php">GAD report</a>
-    <a class="admin-link" href="../index.php">Ticketing site</a>
+    <div class="admin-header-meta">
+        <p class="header-counter">Admin: <?= e($_SESSION['user']['name']) ?></p>
+        <a class="admin-link" href="../index.php">Ticketing site</a>
+    </div>
+    <nav class="admin-nav" aria-label="Admin navigation">
+        <a class="admin-link is-active" href="events.php" aria-current="page">Manage events</a>
+        <a class="admin-link" href="index.php">GAD reports</a>
+    </nav>
 </header>
 <main>
     <section class="box event-management" aria-labelledby="events-title">
