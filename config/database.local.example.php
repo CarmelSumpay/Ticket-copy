@@ -6,3 +6,4 @@ return [
     'password' => '',
     'database' => 'gatepass_ticketing',
 ];
+    

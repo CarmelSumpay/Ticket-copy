@@ -24,6 +24,7 @@ require_once __DIR__ . '/../includes/functions.php';
 <header>
     <h1>GATEPASS</h1>
     <p class="header-counter">Admin: <?= e($_SESSION['user']['name']) ?></p>
+    <a class="admin-link" href="events.php">Manage events</a>
     <a class="admin-link" href="../index.php">Ticketing site</a>
 </header>
 <main>
