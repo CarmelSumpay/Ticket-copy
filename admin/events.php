@@ -191,15 +191,8 @@ $is_editing = is_int($editing_id);
 <header>
     <h1>GATEPASS</h1>
     <p class="header-counter">Admin: <?= e($_SESSION['user']['name']) ?></p>
-    <nav class="admin-nav" aria-label="Admin navigation">
-        <a class="admin-link is-active" href="events.php" aria-current="page">Manage Events</a>
-        <a class="admin-link" href="index.php">GAD Reports</a>
-        <a class="admin-link" href="../index.php">Ticketing site</a>
-        <form method="post" action="logout.php">
-            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
-            <button type="submit" class="admin-link admin-signout">Sign out</button>
-        </form>
-    </nav>
+    <a class="admin-link" href="index.php">GAD report</a>
+    <a class="admin-link" href="../index.php">Ticketing site</a>
 </header>
 <main>
     <section class="box event-management" aria-labelledby="events-title">
@@ -276,6 +269,10 @@ $is_editing = is_int($editing_id);
         </div>
         <p class="field-hint">The current events table stores only a title, date, and event key. Price, capacity, and status are not part of its schema.</p>
     </section>
+    <form method="post" action="logout.php">
+        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+        <button type="submit" class="gad-logout">Sign out</button>
+    </form>
 </main>
 </body>
 </html>

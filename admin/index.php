@@ -24,15 +24,8 @@ require_once __DIR__ . '/../includes/functions.php';
 <header>
     <h1>GATEPASS</h1>
     <p class="header-counter">Admin: <?= e($_SESSION['user']['name']) ?></p>
-    <nav class="admin-nav" aria-label="Admin navigation">
-        <a class="admin-link" href="events.php">Manage Events</a>
-        <a class="admin-link is-active" href="index.php" aria-current="page">GAD Reports</a>
-        <a class="admin-link" href="../index.php">Ticketing site</a>
-        <form method="post" action="logout.php">
-            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
-            <button type="submit" class="admin-link admin-signout">Sign out</button>
-        </form>
-    </nav>
+    <a class="admin-link" href="events.php">Manage events</a>
+    <a class="admin-link" href="../index.php">Ticketing site</a>
 </header>
 <main>
     <section class="box gad-dashboard" aria-labelledby="gad-title">
@@ -68,6 +61,10 @@ require_once __DIR__ . '/../includes/functions.php';
         </div>
         <p class="field-hint">Gender information is voluntarily provided and used only to understand participation and inform equitable planning.</p>
     </section>
+    <form method="post" action="logout.php">
+        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+        <button type="submit" class="gad-logout">Sign out</button>
+    </form>
 </main>
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script>
